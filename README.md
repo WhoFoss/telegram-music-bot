@@ -1,117 +1,136 @@
-# 🎵 B16MusicBOT — YouTube → Opus no Telegram
+# telegram-music-bot
 
-Bot 100% em **shell script** (bash + `curl` + `jq` + `yt-dlp` + `ffmpeg`).
-Você envia um link do YouTube, ele baixa o áudio, converte para **Opus**
-e devolve a música como arquivo de áudio no Telegram — rodando na sua máquina.
+Bot de Telegram feito em bash (curl + jq). Você manda um link, ele
+pergunta se quer áudio ou vídeo, baixa com yt-dlp, converte com ffmpeg
+e devolve o arquivo. O temporário é apagado depois do envio.
 
-```
-você manda o link ──▶ bot baixa (yt-dlp) ──▶ converte p/ Opus (ffmpeg)
-                  ──▶ envia o áudio (Telegram API) ──▶ apaga o temporário
-```
+Funciona com YouTube (incluindo Shorts, Music e playlist), SoundCloud,
+TikTok, Instagram, X/Twitter, Vimeo, Reddit, Twitch, Dailymotion e
+Bandcamp.
 
-## Como usar
+## como usar
 
-1. Abra conversa com o bot no Telegram e mande **`/start`**
-2. Envie o link (vale vídeo, Shorts, YouTube Music, playlist, ou vários links de YouTube, SoundCloud, TikTok, Instagram, X/Twitter, Vimeo ou Reddit)
-3. Toque em **Áudio** (Opus na melhor qualidade) ou em **Vídeo** e escolha a qualidade (1080p/720p/480p/360p, com tamanho estimado); receba o arquivo. Durante o download dá pra tocar em **Cancelar** na mensagem de progresso
+Manda `/start` pra conversar com o bot e depois só colar o link.
 
-> **Qualidade automática:** sem perguntar nada, o bot baixa sempre o melhor
-> áudio disponível no YouTube e converte para Opus na **melhor qualidade**
-> (`--audio-quality 0` = VBR máximo do ffmpeg). Os arquivos ficam maiores
-> que em 128K — é o preço da qualidade máxima.
+Ele responde com dois botões:
 
-Comandos: `/start` `/help` `/id` (seu chat_id, para a lista de acesso).
+- **Áudio** — melhor áudio disponível, convertido pra Opus na qualidade
+  máxima (`OPUS_BITRATE=0`). Arquivo maior que em 128k, é o preço.
+- **Vídeo** — abre a lista de qualidades (1080p, 720p...) com o tamanho
+  estimado de cada uma. Toca na que quiser; baixa em mp4.
 
-**Playlist:** manda o link da playlist (`youtube.com/playlist?list=...`)
-que o bot baixa item por item, até o limite `MAX_PLAYLIST_ITEMS`
-(padrão: **10**). Link de vídeo — mesmo com `&list=RD...` (rádio) na URL —
-baixa só aquele vídeo. Qualidade do Opus e limite de tamanho ficam no
-`.env` — ver abaixo.
+Dá pra mandar vários links numa mensagem só, o contador mostra o total
+(`Baixando 1/2`, `2/2`...). Durante o download aparece um botão
+**Cancelar** na mensagem de progresso.
 
-## Instalação
+Link de playlist do YouTube baixa item por item, até o teto do
+`MAX_PLAYLIST_ITEMS` (10 por padrão). Vídeo com `&list=RD...` no link
+baixa só aquele vídeo, não a rádio inteira.
 
-Pré-requisitos já criados: um bot no [@BotFather](https://t.me/BotFather)
-(deu certo: **@B16MusicBOT**).
+Se mandar o mesmo link com o mesmo formato de novo, ele reenvia do
+cache do Telegram em vez de baixar outra vez.
+
+Comandos: `/start` e `/help` mostram as instruções, `/id` devolve o seu
+chat_id (pra usar na lista de acesso abaixo).
+
+## instalação
+
+Precisa de um bot criado no [@BotFather](https://t.me/BotFather) — o
+meu é o `@B16MusicBOT`, o seu vai ter outro nome.
 
 ```bash
-cd ~/projetos/telegram-music-bot     # ajuste se o caminho for outro
+git clone https://github.com/WhoFoss/telegram-music-bot.git
+cd telegram-music-bot
 chmod +x bot.sh install.sh tests/test_urls.sh
-./install.sh                         # instala curl/jq/ffmpeg (apt) + yt-dlp atual
+./install.sh
 ```
 
-Depois disso, **edite o `.env`** (criado pelo install) e cole o token:
+O `install.sh` instala curl/jq/ffmpeg pelo apt (se faltar) e baixa um
+yt-dlp atual em `~/.local/bin` — o yt-dlp do apt envelhece rápido e para
+de funcionar do nada, por isso ele não usa esse.
+
+Depois edita o `.env` que o install cria e cola o token:
 
 ```ini
-BOT_TOKEN=123456789:AA...           # token NOVO do BotFather
-ALLOWED_CHAT_IDS=                   # vazio por enquanto
+BOT_TOKEN=123456789:AA...        # token do BotFather
+ALLOWED_CHAT_IDS=                # vazio = qualquer um pode usar
+COOKIES_FILE=                    # opcional, ver abaixo
 MAX_PLAYLIST_ITEMS=10
-OPUS_BITRATE=0
+OPUS_BITRATE=0                   # 0 = melhor qualidade; 128K = arquivo menor
 MAX_OUTPUT_MB=48
 ```
 
-> ⚠️ **Token é senha.** Nunca cole o token em chat, commit ou screenshot.
-> Se vazar, no BotFather use `/revoke` e gere outro. O `.env` já está no
-> `.gitignore` e com permissão `600`.
+O token é uma senha. Se vazar, revoga no BotFather com `/revoke` e põe
+outro. O `.env` já está no `.gitignore` e o install deixa ele com
+permissão 600.
 
-Verifique e rode:
+Recomendo travar o bot só pra você: roda ele uma vez, manda `/id` na
+conversa, cola o número em `ALLOWED_CHAT_IDS` e reinicia. Sem isso,
+qualquer um que achar o bot pode te gastar banda e disco.
 
-```bash
-./bot.sh --check     # dependências + valida o token no Telegram
-./bot.sh             # fica rodando (Ctrl+C para parar)
-```
-
-Opcional — **trave o bot só para você:** com o bot rodando, mande `/id` no
-privado, coloque o número em `ALLOWED_CHAT_IDS=` no `.env` e reinicie.
-Sem isso, qualquer pessoa que encontrar o `@B16MusicBOT` pode mandar links
-e gastar sua internet/banda.
-
-Para deixar rodando em segundo plano:
+Pra testar e rodar:
 
 ```bash
-nohup ./bot.sh >> data/bot.log 2>&1 &    # volta: pkill -f bot.sh
+./bot.sh --check     # confere dependências e valida o token
+./bot.sh             # fica rodando no terminal
 ```
 
-## Configuração (`.env`)
+Pra deixar rodando de verdade, uso um serviço systemd simples assim:
 
-| Variável | Padrão | Efeito |
-|---|---|---|
-| `BOT_TOKEN` | — | Token do BotFather (obrigatório) |
-| `ALLOWED_CHAT_IDS` | *(vazio)* | chat_ids separados por vírgula; vazio = aberto |
-| `COOKIES_FILE` | *(vazio)* | `cookies.txt` exportado do seu navegador (sites com login/idade); nunca commitar |
-| `MAX_PLAYLIST_ITEMS` | `10` | teto de itens por playlist |
-| `OPUS_BITRATE` | `0` | `0` = melhor qualidade (VBR máx.); ex.: `128K` = arquivos menores |
-| `MAX_OUTPUT_MB` | `48` | pula arquivos acima disso (limite da nuvem do Telegram ≈ 50 MB) |
+```ini
+[Unit]
+Description=Telegram Music Bot
+After=network.target
 
-## Limitações honestas
+[Service]
+Type=simple
+WorkingDirectory=/opt/telegram-music-bot
+ExecStart=/opt/telegram-music-bot/bot.sh
+Restart=always
+RestartSec=5
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
 
-- **~50 MB por arquivo**: limite da API em nuvem do Telegram para bots.
-  Na melhor qualidade os arquivos ficam maiores que em 128K, então áudios
-  longos (sets/podcasts) podem estourar o teto — nesse caso, baixe em partes
-  ou troque `OPUS_BITRATE` para `128K`.
-- **Uma coisa por vez**: o bot é sequencial (polling). Playlist de 10 leva
-  10× o tempo de um download. Updates ficam enfileirados no Telegram.
-- **Enquanto o PC estiver desligado, o bot está offline** (é o preço de rodar local).
-- Links privados, removidos ou com restrição regional são recusados pelo YouTube.
-- O `yt-dlp` envelhece rápido: se os downloads começarem a falhar, rode
-  `./install.sh` de novo para atualizar.
+[Install]
+WantedBy=multi-user.target
+```
 
-## Problemas comuns
+`systemctl enable --now telegram-music-bot` e `journalctl -u
+telegram-music-bot -f` pra ver o log.
 
-| Sintoma | Correção |
-|---|---|
-| `[FALTA] ffmpeg/jq` no `--check` | `./install.sh` |
-| `Token recusado` | gere token novo (`/revoke` no BotFather) e atualize o `.env` |
-| Download falha do nada | `./install.sh` (atualiza o `yt-dlp`), olhe `data/bot.log` |
-| Bot não responde | ele está rodando? `./bot.sh --check` e `ps aux \| grep bot.sh` |
-| Duplicou envios após reiniciar | normal se caiu no meio de um download; offset em `data/offset` |
+## cookies (opcional)
 
-## Testes
+Alguns sites pedem login (Instagram, TikTok, vídeo de idade/geo). Se
+precisar, exporta um `cookies.txt` do seu navegador (extensão tipo
+"Get cookies.txt LOC", estando logado), joga o arquivo numa pasta do
+servidor e aponta `COOKIES_FILE=/caminho/cookies.txt` no `.env`.
+
+Trata esse arquivo como senha também: não commita, não compartilha.
+
+## limites e problemas
+
+- Arquivo maior que 48 MB não é enviado (limite de upload do Telegram
+  pra bots). Áudio longo nessa qualidade passa fácil — nesses casos
+  baixa em 128K (`OPUS_BITRATE=128K`) ou em partes.
+- Um download por vez. O resto fica na fila e os botões de cancelar
+  param o item atual.
+- Com a máquina desligada o bot fica offline, é o preço de rodar local.
+- Link privado, removido ou com bloqueio regional o yt-dlp não abre.
+- Download começou a falhar do nada: quase sempre é yt-dlp velho. Roda
+  `./install.sh` de novo e olha o `data/bot.log`.
+- Bot não responde: confere se ele está rodando (`./bot.sh --check`,
+  `ps aux | grep bot.sh`) e se o token não foi revogado.
+- Reenvio duplicado depois de reiniciar no meio de um download pode
+  acontecer — o offset fica em `data/offset` e o item é reprocessado.
+
+## testes
 
 ```bash
-./tests/test_urls.sh    # extração e validação de URLs, allowlist
+./tests/test_urls.sh
 ```
 
-## Nota
+Cobre extração/validação de URL, domínios suportados, allowlist, o
+contador da mensagem e o fluxo dos botões com stubs (não baixa nada).
 
-Baixe apenas conteúdo que você tem direito de baixar (seus vídeos, domínio
-público, etc.). O bot apenas executa o que você pede.
+---
+
+Baixa só o que você tem direito de baixar.
