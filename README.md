@@ -1,4 +1,4 @@
-# telegram-music-bot
+### telegram-music-bot
 
 Bot de Telegram feito em bash (curl + jq). Você manda um link, ele
 pergunta se quer áudio ou vídeo, baixa com yt-dlp, converte com ffmpeg
@@ -8,7 +8,7 @@ Funciona com YouTube (incluindo Shorts, Music e playlist), SoundCloud,
 TikTok, Instagram, X/Twitter, Vimeo, Reddit, Twitch, Dailymotion e
 Bandcamp.
 
-## como usar
+### como usar
 
 Manda `/start` pra conversar com o bot e depois só colar o link.
 
@@ -33,7 +33,7 @@ cache do Telegram em vez de baixar outra vez.
 Comandos: `/start` e `/help` mostram as instruções, `/id` devolve o seu
 chat_id (pra usar na lista de acesso abaixo).
 
-## instalação
+### instalação
 
 Precisa de um bot criado no [@BotFather](https://t.me/BotFather) — o
 meu é o `@B16MusicBOT`, o seu vai ter outro nome.
@@ -97,7 +97,7 @@ WantedBy=multi-user.target
 `systemctl enable --now telegram-music-bot` e `journalctl -u
 telegram-music-bot -f` pra ver o log.
 
-## cookies (opcional)
+### cookies (opcional)
 
 Alguns sites pedem login (Instagram, TikTok, vídeo de idade/geo). Se
 precisar, exporta um `cookies.txt` do seu navegador (extensão tipo
@@ -106,7 +106,7 @@ servidor e aponta `COOKIES_FILE=/caminho/cookies.txt` no `.env`.
 
 Trata esse arquivo como senha também: não commita, não compartilha.
 
-## limites e problemas
+### limites e problemas
 
 - Arquivo maior que 48 MB não é enviado (limite de upload do Telegram
   pra bots). Áudio longo nessa qualidade passa fácil — nesses casos
@@ -122,7 +122,7 @@ Trata esse arquivo como senha também: não commita, não compartilha.
 - Reenvio duplicado depois de reiniciar no meio de um download pode
   acontecer — o offset fica em `data/offset` e o item é reprocessado.
 
-## testes
+### testes
 
 ```bash
 ./tests/test_urls.sh
